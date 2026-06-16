@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sazarice MOMOM2U Chat</title>
+  <script src="config.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; background: #f5f5f5; }
+
+    .chat-toggle {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #ff6600;
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 102, 0, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 1000;
+    }
+    .chat-toggle:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(255, 102, 0, 0.5); }
+
+    .chat-widget {
+      position: fixed;
+      bottom: 96px;
+      right: 24px;
+      width: 360px;
+      height: 520px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+      animation: slideUp 0.3s ease;
+    }
+    .chat-widget.open { display: flex; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chat-header {
+      background: #ff6600;
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-header h3 { font-size: 16px; font-weight: 600; }
+    .chat-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      opacity: 0.8;
+      padding: 4px;
+    }
+    .chat-close:hover { opacity: 1; }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
+    .message {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .message.bot {
+      align-self: flex-start;
+      background: #f0f0f0;
+      color: #333;
+      border-bottom-left-radius: 4px;
+    }
+    .message.user {
+      align-self: flex-end;
+      background: #ff6600;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-input-area {
+      padding: 12px 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 8px;
+      background: #fff;
+    }
+    .chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      border-radius: 24px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .chat-input:focus { border-color: #ff6600; }
+    .chat-send {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ff6600;
+      color: #fff;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .chat-send:hover { background: #e65c00; }
+  </style>
+</head>
+<body>
+  <button class="chat-toggle" id="chatToggle" aria-label="Open chat">&#9993;</button>
+
+  <div class="chat-widget" id="chatWidget">
+    <div class="chat-header">
+      <h3>Sazarice MOMOM2U</h3>
+      <button class="chat-close" id="chatClose" aria-label="Close chat">&times;</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Ask about MOMOM2U..." autocomplete="off">
+      <button class="chat-send" id="chatSend" aria-label="Send message">&#10148;</button>
+    </div>
+  </div>
+
+  <script>
+    const toggle = document.getElementById('chatToggle');
+    const close = document.getElementById('chatClose');
+    const widget = document.getElementById('chatWidget');
+    const input = document.getElementById('chatInput');
+    const send = document.getElementById('chatSend');
+    const messages = document.getElementById('chatMessages');
+
+    const c = CONFIG;
+
+    function toggleChat(open) {
+      widget.classList.toggle('open', open);
+      if (open && messages.children.length === 0) {
+        addMessage('Hi! Welcome to the ' + c.campaign.name + ' promotion. ' + c.campaign.description + ' How can I help you?', 'bot');
+      } else if (open) {
+        input.focus();
+      }
+    }
+
+    toggle.addEventListener('click', () => toggleChat(true));
+    close.addEventListener('click', () => toggleChat(false));
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = 'message ' + sender;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function findProduct(query) {
+      const lower = query.toLowerCase();
+      for (const cat of c.categories) {
+        for (const entry of cat.entries) {
+          for (const product of entry.products) {
+            if (product.toLowerCase().includes(lower) || lower.includes(product.toLowerCase())) {
+              return { product, category: cat.name, size: entry.size, entries: entry.entries };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function listAllProducts() {
+      const lines = [];
+      for (const cat of c.categories) {
+        lines.push(cat.name + ' (' + cat.note + '):');
+        for (const entry of cat.entries) {
+          const sizes = entry.products.length > 5 ? entry.size : entry.products.join(', ');
+          lines.push('  ' + entry.size + ' = ' + entry.entries + ' entries - ' + sizes);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function botReply(userText) {
+      const lower = userText.toLowerCase();
+      let reply;
+
+      if (/how (to|do i|can i)|participate|join|submit|enter/.test(lower)) {
+        reply = 'To participate:\n1. Buy any participating Sazarice rice product in a single receipt.\n2. Submit your entry at ' + c.campaign.website + ' or scan the official QR Code.\n\nEach product gives you a certain number of entries — more entries = higher chance to win!';
+      } else if (/rule|term|condition/.test(lower)) {
+        reply = 'Campaign rules:\n' + c.rules.map((r, i) => (i + 1) + '. ' + r).join('\n');
+      } else if (/example|sample/.test(lower)) {
+        reply = 'Examples:\n' + c.examples.map(e => '- ' + e).join('\n');
+      } else if (/product|list|available|what (rice|brand)|category/.test(lower) && !/(entry|serial)/.test(lower)) {
+        reply = 'Participating products:\n' + listAllProducts();
+      } else if (/entry|serial|point/.test(lower)) {
+        const found = findProduct(lower);
+        if (found) {
+          reply = found.product + ' (' + found.category + ', ' + found.size + ') = ' + found.entries + ' entr' + (found.entries > 1 ? 'ies' : 'y') + ' = ' + found.entries + ' serial number' + (found.entries > 1 ? 's' : '') + '.';
+        } else {
+          reply = c.contactMsg;
+        }
+      } else if (/wangi/.test(lower)) {
+        const cat = c.categories.find(c => c.name.toLowerCase().includes('wangi'));
+        const lines = ['Beras Wangi products and entries:'];
+        for (const e of cat.entries) {
+          lines.push(e.size + ' = ' + e.entries + ' entries — ' + e.products.join(', '));
+        }
+        reply = lines.join('\n');
+      } else if (/istimewa/.test(lower)) {
+        const cat = c.categories.find(c => c.name.toLowerCase().includes('istimewa'));
+        const lines = ['Beras Istimewa products and entries:'];
+        for (const e of cat.entries) {
+          lines.push(e.size + ' = ' + e.entries + ' entries — ' + e.products.join(', '));
+        }
+        reply = lines.join('\n');
+      } else if (/putih/.test(lower)) {
+        const cat = c.categories.find(c => c.name.toLowerCase().includes('putih'));
+        const lines = ['Beras Putih products and entries:'];
+        for (const e of cat.entries) {
+          lines.push(e.size + ' = ' + e.entries + ' entr' + (e.entries > 1 ? 'ies' : 'y') + ' — ' + e.products.join(', '));
+        }
+        reply = lines.join('\n');
+      } else if (/hello|hi|hey|help/.test(lower)) {
+        reply = 'Welcome to Sazarice MOMOM2U! I can help you with:\n- How to participate\n- Product & entry details\n- Campaign rules\n- Entry examples\n\nJust ask me anything about the promotion!';
+      } else {
+        reply = c.contactMsg;
+      }
+      setTimeout(() => addMessage(reply, 'bot'), 600);
+    }
+
+    function handleSend() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(text, 'user');
+      input.value = '';
+      botReply(text);
+    }
+
+    send.addEventListener('click', handleSend);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
+  </script>
+</body>
+</html>
